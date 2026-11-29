@@ -27,6 +27,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var visibleAtMouseDown: Bool?
     private var mouseMonitor: Any?
     private var resizeStart: (mouse: NSPoint, frame: NSRect)?
+    private var menuAnchor = MenuAnchor()
     var openApp: () -> Void = {}
     var openSettings: () -> Void = {}
     var openAbout: () -> Void = {}
@@ -116,11 +117,28 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     }
 
     @objc private func clicked() {
-        if NSApp.currentEvent?.type == .rightMouseUp { showMenu(); return }
+        // Un clic réel place le curseur sur l'icône affichée ; une activation par accessibilité ne dit rien de sa position.
+        let event = NSApp.currentEvent?.type
+        let click = event == .leftMouseUp || event == .rightMouseUp ? NSEvent.mouseLocation : nil
+        if event == .rightMouseUp { showMenu(click: click); return }
         // Un second clic sur l'icône referme le volet ; il ne doit pas le rouvrir parce que le clic l'a déjà fait fermer.
         let wasVisible = visibleAtMouseDown ?? (panel.isVisible)
         visibleAtMouseDown = nil
-        if wasVisible { close() } else { show() }
+        if wasVisible { close() } else { show(click: click) }
+    }
+
+    /// Rectangle de l'icône à l'écran et son écran, corrigés quand la fenêtre de l'icône est restée ailleurs.
+    private func anchor(click: NSPoint?) -> (rect: NSRect, screen: NSScreen?)? {
+        guard let button = item?.button, let window = button.window else { return nil }
+        let known = window.convertToScreen(button.convert(button.bounds, to: nil))
+        let clicked = click.flatMap { point in NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } }
+        var barBottom = known.minY
+        if let screen = clicked {
+            barBottom = screen.frame.maxY - max(screen.frame.maxY - screen.visibleFrame.maxY, NSStatusBar.system.thickness)
+        }
+        let rect = menuAnchor.resolve(known: known, click: click, barBottom: barBottom)
+        let center = NSPoint(x: rect.midX, y: rect.midY)
+        return (rect, NSScreen.screens.first { NSMouseInRect(center, $0.frame, false) } ?? window.screen)
     }
 
     func toggle() {
@@ -129,16 +147,15 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 
     func close() { panel.orderOut(nil) }
 
-    func show() {
+    func show(click: NSPoint? = nil) {
         if model.selectedID == nil || store.note(model.selectedID!) == nil {
             if let first = store.notes.first { model.selectedID = first.id } else { model.newNote() }
         }
         let size = panel.frame.size
         var origin = NSPoint(x: 100, y: 100)
-        if let button = item?.button, let window = button.window {
-            let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
-            origin = NSPoint(x: anchor.midX - size.width / 2, y: anchor.minY - 4 - size.height)
-            let area = (window.screen ?? NSScreen.main)?.visibleFrame ?? .zero
+        if let (icon, screen) = anchor(click: click) {
+            origin = NSPoint(x: icon.midX - size.width / 2, y: icon.minY - 4 - size.height)
+            let area = (screen ?? NSScreen.main)?.visibleFrame ?? .zero
             origin.x = max(area.minX + 8, min(origin.x, area.maxX - size.width - 8))
             origin.y = max(area.minY + 8, origin.y)
         }
@@ -174,7 +191,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         if NSEvent.pressedMouseButtons == 0 { saveSize(); resizeStart = nil }
     }
 
-    private func showMenu() {
+    private func showMenu(click: NSPoint?) {
         let menu = NSMenu()
         func add(_ title: String, _ action: Selector) {
             let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
@@ -187,9 +204,13 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         add(L("about.menu"), #selector(menuAbout))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: L("menu.quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""))
-        item?.menu = menu
-        item?.button?.performClick(nil)
-        item?.menu = nil   // sans cela le clic gauche ouvrirait aussi le menu
+        // Jamais `item.menu` : avec plusieurs écrans, macOS ouvre alors le menu loin de l'icône.
+        guard let (icon, screen) = anchor(click: click) else { return }
+        var x = icon.minX
+        if let area = screen?.frame { x = min(max(x, area.minX), area.maxX - menu.size.width - 4) }
+        item?.button?.highlight(true)
+        menu.popUp(positioning: nil, at: NSPoint(x: x, y: icon.minY - 4), in: nil)
+        item?.button?.highlight(false)
     }
 
     @objc private func menuOpen() { openApp() }

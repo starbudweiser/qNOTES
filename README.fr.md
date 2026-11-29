@@ -38,3 +38,7 @@ swift test
 ```
 
 Données : `~/Library/Application Support/qNOTES/` (`QNOTES_DATA_DIR` pour les essais).
+
+## Soutenir
+
+qNOTES est gratuite. Si elle vous est utile, vous pouvez soutenir le projet sur [GitHub Sponsors](https://github.com/sponsors/starbudweiser). C'est facultatif et cela ne débloque rien.

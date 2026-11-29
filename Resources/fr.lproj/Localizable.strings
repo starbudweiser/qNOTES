@@ -3,6 +3,7 @@
 "about.disclaimer" = "Fourni en l'état, sans garantie.";
 "about.license" = "Licence MIT. © 2026 Starbudweiser.";
 "about.menu" = "À propos de qNOTES";
+"about.support" = "Soutenir le projet";
 "about.tagline" = "Vos notes en texte enrichi, rapides et synchronisées : puces intelligentes, séparateurs personnalisés, sauvegardes automatiques.";
 "about.version" = "Version %@ (%@)";
 "common.cancel" = "Annuler";

@@ -98,7 +98,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             if let button = status.button {
                 button.image = Self.whiteDot()
                 button.image?.accessibilityDescription = L("menubar.tooltip")
-                button.toolTip = L("menubar.tooltip")
+                // Pas d'info-bulle sur l'icône : macOS 27 peut la laisser affichée.
                 button.target = self
                 button.action = #selector(clicked)
                 button.sendAction(on: [.leftMouseUp, .rightMouseUp])

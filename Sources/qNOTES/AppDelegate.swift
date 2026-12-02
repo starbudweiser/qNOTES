@@ -113,6 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func makeMainWindow() -> NSWindow {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 660),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        w.sable()
         w.title = "qNOTES"
         w.minSize = NSSize(width: 860, height: 460)
         w.isReleasedWhenClosed = false
@@ -138,6 +139,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 640), styleMask: [.titled, .closable], backing: .buffered, defer: false)
             w.title = L("menu.settings.title")
             w.isReleasedWhenClosed = false
+            w.sable()
             w.contentView = NSHostingView(rootView: SettingsView(actions: actions))
             w.socleCenter()
             settingsWindow = w

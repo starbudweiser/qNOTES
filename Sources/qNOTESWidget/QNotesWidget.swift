@@ -28,12 +28,12 @@ struct NotesProvider: TimelineProvider {
 /// Couleurs Socle (fond sombre par défaut, clair si le système l'est).
 struct Palette {
     let dark: Bool
-    var background: Color { dark ? Color(red: 0.118, green: 0.118, blue: 0.118) : Color(red: 0.949, green: 0.949, blue: 0.949) }
-    var strong: Color { dark ? .white : Color(red: 0.067, green: 0.067, blue: 0.067) }
-    var text: Color { dark ? Color(white: 0.867) : Color(white: 0.133) }
-    var muted: Color { dark ? Color(white: 0.667) : Color(white: 0.333) }
+    var background: Color { dark ? Color(red: 0.118, green: 0.118, blue: 0.118) : Color(red: 0.925, green: 0.890, blue: 0.816) }
+    var strong: Color { dark ? .white : Color(red: 0.110, green: 0.094, blue: 0.055) }
+    var text: Color { dark ? Color(white: 0.867) : Color(red: 0.169, green: 0.149, blue: 0.098) }
+    var muted: Color { dark ? Color(white: 0.667) : Color(red: 0.361, green: 0.325, blue: 0.239) }
     var accent: Color { dark ? Color(red: 0.22, green: 0.74, blue: 0.97) : Color(red: 0.012, green: 0.412, blue: 0.631) }
-    var border: Color { dark ? Color(white: 0.2) : Color(white: 0.83) }
+    var border: Color { dark ? Color(white: 0.2) : Color(red: 0.839, green: 0.788, blue: 0.671) }
 }
 
 struct NoteBlock: View {

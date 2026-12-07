@@ -28,7 +28,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Socle.apply()
         buildMenu()
-        store.startWatching()
+        updateWatching()
+        for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateWatching() }
+            }
+        }
         backups.start()
         // Essais (dossier de données redirigé) : le widget réel ne reçoit jamais de notes d'essai.
         if ProcessInfo.processInfo.environment["QNOTES_DATA_DIR"] == nil { widgetBridge = WidgetBridge(store: store) }
@@ -41,6 +46,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    // MARK: Relecture du dossier des notes
+
+    private var panelVisible = false
+    private var watchInterval: TimeInterval = 0
+
+    /// Toutes les 4 s quand qNOTES est utilisé (appli active ou volet ouvert), toutes les 30 s sinon :
+    /// les notes venues d'iCloud arrivent quand même, sans réveiller le Mac pour rien.
+    private func updateWatching() {
+        let active = NSApp.isActive || panelVisible
+        let interval: TimeInterval = active ? 4 : 30
+        guard interval != watchInterval else { return }
+        watchInterval = interval
+        store.startWatching(interval: interval)
+        if active { store.reload() }
+    }
+
     // MARK: Dock et barre de menu
 
     private func setUpDisplay() {
@@ -49,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         bar.openApp = { [weak self] in self?.showMainWindow() }
         bar.openSettings = { [weak self] in self?.showSettings() }
         bar.openAbout = { [weak self] in self?.showAbout() }
+        bar.onVisibilityChange = { [weak self] visible in self?.panelVisible = visible; self?.updateWatching() }
         menuBar = bar
         hotKey = HotKey { [weak self] in
             guard let self else { return }

@@ -48,6 +48,18 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         panel.maxSize = NSSize(width: 1200, height: 1400)
         panel.delegate = self
         panel.onEscape = { [weak self] in self?.close() }
+        applyLevel()
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyLevel() }
+        }
+    }
+
+    /// Avertit l'appli quand le volet s'ouvre ou se ferme (rythme de relecture des notes).
+    var onVisibilityChange: (Bool) -> Void = { _ in }
+
+    /// Contenu du volet, construit à l'ouverture et libéré à la fermeture : fermé, il ne garde aucune vue en mémoire.
+    private func ensureContent() {
+        guard panel.contentView == nil || !(panel.contentView is NSHostingView<QuickView>) else { return }
         let content = QuickView(model: model, store: store,
                                 openApp: { [weak self] in self?.close(); self?.openApp() },
                                 beginResize: { [weak self] in self?.beginResize() },
@@ -57,10 +69,6 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         host.layer?.cornerRadius = 12
         host.layer?.masksToBounds = true
         panel.contentView = host
-        applyLevel()
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.applyLevel() }
-        }
     }
 
     /// Niveau du volet selon le réglage : devant tout, ou au rang des fenêtres ordinaires (il passe alors derrière les autres).
@@ -145,12 +153,22 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         if panel.isVisible { close() } else { show() }
     }
 
-    func close() { panel.orderOut(nil) }
+    func close() {
+        panel.orderOut(nil)
+        onVisibilityChange(false)
+        // Après la fin de l'édition en cours (le texte est déjà dans le magasin), les vues du volet sont libérées.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.panel.isVisible else { return }
+            self.panel.contentView = nil
+        }
+    }
 
     func show(click: NSPoint? = nil) {
         if model.selectedID == nil || store.note(model.selectedID!) == nil {
             if let first = store.notes.first { model.selectedID = first.id } else { model.newNote() }
         }
+        ensureContent()
+        onVisibilityChange(true)
         let size = panel.frame.size
         var origin = NSPoint(x: 100, y: 100)
         if let (icon, screen) = anchor(click: click) {

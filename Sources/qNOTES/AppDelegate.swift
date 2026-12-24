@@ -39,6 +39,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if ProcessInfo.processInfo.environment["QNOTES_DATA_DIR"] == nil { widgetBridge = WidgetBridge(store: store) }
         updates.configure(repo: "qNOTES", lang: { Bundle.main.preferredLocalizations.first ?? "en" })
         updates.autoCheck = { Prefs.defaults.object(forKey: Prefs.autoUpdate) as? Bool ?? true }
+        updates.autoInstall = { Prefs.defaults.object(forKey: Prefs.autoUpdate) as? Bool ?? true }
+        updates.canInstall = { !NSApp.isActive }   // pas de relance pendant qu'on se sert de l'appli
         updates.start()
         setUpDisplay()
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
